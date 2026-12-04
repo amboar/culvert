@@ -49,6 +49,7 @@ struct cmd_jtag_args {
 	struct connection_args connection;
 	const char *controller;
 	uint32_t target_bits;
+	bool target_set;
 	int listen_port;
 };
 
@@ -76,6 +77,7 @@ static error_t cmd_jtag_parse_opt(int key, char *arg, struct argp_state *state)
 			arguments->target_bits = SCU_JTAG_NORMAL;
 		else
 			argp_error(state, "Invalid target '%s'", arg);
+		arguments->target_set = true;
 		break;
 	case ARGP_KEY_ARG:
 		if (!strcmp(arg, "via")) {
@@ -93,7 +95,7 @@ static error_t cmd_jtag_parse_opt(int key, char *arg, struct argp_state *state)
 			arguments->controller = "jtag";
 		if (!arguments->listen_port)
 			arguments->listen_port = 33333;
-		if (!arguments->target_bits)
+		if (!arguments->target_set)
 			arguments->target_bits = SCU_JTAG_MASTER_TO_ARM;
 
 		if (arguments->connection.bridge_driver == NULL)
