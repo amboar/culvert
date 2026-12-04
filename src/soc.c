@@ -592,6 +592,31 @@ void *soc_driver_get_drvdata_by_node(struct soc *soc,
 	return NULL;
 }
 
+int soc_driver_for_each_drvdata(struct soc *soc, const struct soc_driver *match,
+				int (*cb)(void *drvdata, void *arg), void *arg)
+{
+	struct soc_device *dev;
+	int rc;
+
+	list_for_each(&soc->devices, dev, entry) {
+		void *drvdata;
+
+		if (dev->driver != match) {
+			continue;
+		}
+
+		if (!(drvdata = soc_device_init_driver(soc, dev))) {
+			continue;
+		}
+
+		if ((rc = cb(drvdata, arg)) < 0) {
+			return rc;
+		}
+	}
+
+	return 0;
+}
+
 int soc_bridge_controller_register(struct soc *ctx, struct bridgectl *bridge,
 				   const struct bridgectl_ops *ops)
 {

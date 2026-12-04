@@ -77,33 +77,6 @@ static int wdt_config_clksrc(struct wdt *ctx)
 	return wdt_writel(ctx, WDT_CTRL, val);
 }
 
-#define AST_WDT_MAX 3
-
-int wdt_prevent_reset(struct soc *soc)
-{
-	/* FIXME: use for_each over the wdt dt nodes or something... */
-	for (int i = 0; i < AST_WDT_MAX; i++) {
-		struct wdt _wdt, *wdt = &_wdt;
-		char name[] = "wdt1";
-		int rc;
-
-		/* ... but for now we YOLO */
-		assert(i < 10);
-		name[3] = '1' + i;
-
-		if (!(wdt = wdt_get_by_name(soc, name))) {
-			logd("Failed to acquire %s controller\n", name);
-			return -ENODEV;
-		}
-
-		rc = wdt_stop(wdt);
-		if (rc < 0)
-			return rc;
-	}
-
-	return 0;
-}
-
 static int64_t wdt_usecs_to_ticks(struct wdt *ctx, uint32_t usecs)
 {
 	uint32_t val;
@@ -191,6 +164,7 @@ int wdt_perform_reset(struct wdt *ctx)
 }
 
 static const struct soc_device_id wdt_match[] = {
+	{ .compatible = "aspeed,ast2400-wdt" },
 	{ .compatible = "aspeed,ast2500-wdt" },
 	{},
 };
@@ -243,4 +217,15 @@ REGISTER_SOC_DRIVER(wdt_driver);
 struct wdt *wdt_get_by_name(struct soc *soc, const char *name)
 {
 	return soc_driver_get_drvdata_by_name(soc, &wdt_driver, name);
+}
+
+static int wdt_stop_cb(void *drvdata, void *arg __attribute__((unused)))
+{
+	return wdt_stop(drvdata);
+}
+
+int wdt_prevent_reset(struct soc *soc)
+{
+	/* Stop every watchdog the SoC actually has, whatever the count */
+	return soc_driver_for_each_drvdata(soc, &wdt_driver, wdt_stop_cb, NULL);
 }
