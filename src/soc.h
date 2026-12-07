@@ -159,6 +159,8 @@ void *soc_driver_get_drvdata_by_name(struct soc *soc,
 				     const char *name);
 void *soc_driver_get_drvdata_by_node(struct soc *soc,
 				     const struct soc_device_node *dn);
+int soc_driver_for_each_drvdata(struct soc *soc, const struct soc_driver *match,
+				int (*cb)(void *drvdata, void *arg), void *arg);
 
 int soc_bridge_controller_register(struct soc *soc, struct bridgectl *bridge,
 				   const struct bridgectl_ops *ops);
