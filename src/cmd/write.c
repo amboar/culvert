@@ -70,7 +70,6 @@ struct cmd_write_args {
 static error_t cmd_write_parse_opt(int key, char *arg, struct argp_state *state)
 {
 	struct cmd_write_args *arguments = state->input;
-	int rc;
 
 	switch (key) {
 	case 't':
@@ -89,17 +88,8 @@ static error_t cmd_write_parse_opt(int key, char *arg, struct argp_state *state)
 		arguments->connection.force_quit = true;
 		break;
 	case ARGP_KEY_ARG:
-		if (!strcmp(arg, "via")) {
-			rc = cmd_parse_via(state->next - 1, state,
-					   &arguments->connection);
-			if (rc != 0)
-				argp_error(
-					state,
-					"Failed to parse connection arguments."
-					" Returned code %d",
-					rc);
-			break;
-		}
+		cmd_parse_via(arg, state->next - 1, state,
+			      &arguments->connection);
 
 		if (arguments->mode != ram && arguments->mode != reg)
 			break;

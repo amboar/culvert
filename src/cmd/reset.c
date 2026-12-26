@@ -47,20 +47,11 @@ struct cmd_reset_args {
 static error_t cmd_reset_parse_opt(int key, char *arg, struct argp_state *state)
 {
 	struct cmd_reset_args *arguments = state->input;
-	int rc = 0;
 
 	switch (key) {
 	case ARGP_KEY_ARG:
-		if (!strcmp(arg, "via")) {
-			rc = cmd_parse_via(state->next - 1, state,
-					   &arguments->connection);
-			if (rc != 0)
-				argp_error(
-					state,
-					"Failed to parse connection arguments. Returned code %d",
-					rc);
-			return 0;
-		}
+		cmd_parse_via(arg, state->next - 1, state,
+			      &arguments->connection);
 
 		switch (state->arg_num) {
 		case 0:

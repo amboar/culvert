@@ -11,6 +11,7 @@
 #include "ccan/autodata/autodata.h"
 
 #include <argp.h>
+#include <errno.h>
 #include <stdbool.h>
 #include <string.h>
 
@@ -75,14 +76,16 @@ static inline void parse_mem_arg(struct argp_state *state, const char *label,
  * @param state The argp state.
  * @param args The connection arguments struct that should be modified.
  */
-static inline int cmd_parse_via(int argi, struct argp_state *state,
-				struct connection_args *args)
+static inline void __cmd_parse_via(int argi, struct argp_state *state,
+				   struct connection_args *args)
 {
 	int rc;
+
 	logt("via parse: argi = %d, state->argc = %d\n", argi, state->argc);
 	if (argi >= state->argc) {
 		loge("Provided argi >= argp state count. This is liekly a bug!\n");
-		return -EINVAL;
+		rc = -EINVAL;
+		goto err;
 	}
 
 	/* global argc - already processed arguments - 1 (for the `via` word) */
@@ -91,7 +94,8 @@ static inline int cmd_parse_via(int argi, struct argp_state *state,
 	/* Preflight validation if argc is either 1, 2 or 5 */
 	if (argc != 1 && argc != 2 && argc != 6) {
 		loge("via arguments must be either 1, 2 or 5\n");
-		return -EINVAL;
+		rc = -EINVAL;
+		goto err;
 	}
 
 	/* Resolve bridge driver to check if it even exists and bind it */
@@ -99,7 +103,7 @@ static inline int cmd_parse_via(int argi, struct argp_state *state,
 	if (rc != 0) {
 		loge("Couldn't find provided bridge driver '%s'\n",
 		     state->argv[argi + 1]);
-		return rc;
+		goto err;
 	}
 
 	/* Early abort if driver is only set, but fail when path_required is true */
@@ -107,16 +111,18 @@ static inline int cmd_parse_via(int argi, struct argp_state *state,
 		if (args->bridge_driver->path_required) {
 			loge("Bridge driver '%s' requires an interface path\n",
 			     args->bridge_driver->name);
-			return -EINVAL;
+			rc = -EINVAL;
+			goto err;
 		}
-		return 0;
+
+		return;
 	}
 
 	args->interface = state->argv[argi + 2];
 
 	/* Early abort if interface is set */
 	if (argc == 2)
-		return 0;
+		return;
 
 	logt("via parse: Detected more than one argument!\n");
 	args->ip = state->argv[argi + 3];
@@ -125,7 +131,15 @@ static inline int cmd_parse_via(int argi, struct argp_state *state,
 	args->password = state->argv[argi + 6];
 	args->internet_args = true;
 
-	return 0;
+	return;
+err:
+	argp_error(state, "Failed to parse connection arguments. rc = %d", rc);
 }
+
+#define cmd_parse_via(arg_in, argi, state, args)    \
+	if (!strcmp(arg_in, "via")) {               \
+		__cmd_parse_via(argi, state, args); \
+		break;                              \
+	}
 
 #endif

@@ -56,7 +56,6 @@ struct cmd_jtag_args {
 static error_t cmd_jtag_parse_opt(int key, char *arg, struct argp_state *state)
 {
 	struct cmd_jtag_args *arguments = state->input;
-	int rc;
 
 	switch (key) {
 	case 'c':
@@ -80,15 +79,9 @@ static error_t cmd_jtag_parse_opt(int key, char *arg, struct argp_state *state)
 		arguments->target_set = true;
 		break;
 	case ARGP_KEY_ARG:
-		if (!strcmp(arg, "via")) {
-			rc = cmd_parse_via(state->next - 1, state,
-					   &arguments->connection);
-			if (rc != 0)
-				argp_error(
-					state,
-					"Failed to parse connection arguments. Returned code %d",
-					rc);
-		}
+		cmd_parse_via(arg, state->next - 1, state,
+			      &arguments->connection);
+
 		break;
 	case ARGP_KEY_END:
 		if (!arguments->controller)

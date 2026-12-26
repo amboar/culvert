@@ -35,7 +35,6 @@ struct cmd_probe_args {
 static error_t cmd_probe_parse_opt(int key, char *arg, struct argp_state *state)
 {
 	struct cmd_probe_args *arguments = state->input;
-	int rc = 0;
 
 	switch (key) {
 	case 'l':
@@ -51,17 +50,8 @@ static error_t cmd_probe_parse_opt(int key, char *arg, struct argp_state *state)
 			arguments->requirement = bm_disabled;
 		break;
 	case ARGP_KEY_ARG:
-		if (!strcmp(arg, "via")) {
-			rc = cmd_parse_via(state->next - 1, state,
-					   &arguments->connection);
-			if (rc != 0)
-				argp_error(
-					state,
-					"Failed to parse connection arguments. Returned code %d",
-					rc);
-			return 0;
-		}
-
+		cmd_parse_via(arg, state->next - 1, state,
+			      &arguments->connection);
 		break;
 	case ARGP_KEY_END:
 		if (!arguments->requirement)

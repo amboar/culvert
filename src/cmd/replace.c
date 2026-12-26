@@ -44,20 +44,11 @@ static error_t cmd_replace_parse_opt(int key, char *arg,
 				     struct argp_state *state)
 {
 	struct cmd_replace_args *arguments = state->input;
-	int rc;
 
 	switch (key) {
 	case ARGP_KEY_ARG:
-		if (!strcmp(arg, "via")) {
-			rc = cmd_parse_via(state->next - 1, state,
-					   &arguments->connection);
-			if (rc != 0)
-				argp_error(
-					state,
-					"Failed to parse connection arguments. Returned code %d",
-					rc);
-			break;
-		}
+		cmd_parse_via(arg, state->next - 1, state,
+			      &arguments->connection);
 
 		switch (state->arg_num) {
 		case 0:
